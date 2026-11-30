@@ -1,5 +1,6 @@
 import { sourcePoints } from "cache/sources";
-import { Grid, gridFromTerrain } from "./grid";
+import { planRoadTiles } from "./algorithms";
+import { Grid, gridFromTerrain, Point } from "./grid";
 import { planStructures, StructurePoint } from "./structures";
 
 // Tylu placów budowy naraz: builderzy kończą jedno zlecenie zamiast rozpraszać się na wiele.
@@ -16,6 +17,19 @@ function gridFor(room: Room): Grid {
     grids.set(room.name, grid);
   }
   return grid;
+}
+
+// Trasy dróg zależą tylko od terenu i położenia spawnu, źródeł i kontrolera, więc liczymy je raz.
+const roads = new Map<string, Set<number>>();
+
+function roadsFor(room: Room, grid: Grid, spawn: Point, targets: Point[]): Set<number> {
+  const key = `${room.name}:${spawn.x},${spawn.y}`;
+  let tiles = roads.get(key);
+  if (!tiles) {
+    tiles = planRoadTiles(grid, spawn, targets);
+    roads.set(key, tiles);
+  }
+  return tiles;
 }
 
 /** Adapter Game -> plan: zbiera stan pokoju, woła czystą funkcję `planStructures` i zakłada place budowy. */
@@ -38,13 +52,16 @@ export function planBase(): void {
       ...sites.map(s => ({ x: s.pos.x, y: s.pos.y, type: s.structureType as string }))
     ];
 
+    const grid = gridFor(room);
+    const sources = sourcePoints(room);
     const placements = planStructures({
-      grid: gridFor(room),
+      grid,
       spawn: spawn.pos,
       controller: controller.pos,
       level: controller.level,
-      sources: sourcePoints(room),
-      structures
+      sources,
+      structures,
+      roadTiles: roadsFor(room, grid, spawn.pos, [...sources, controller.pos])
     });
 
     for (const { x, y, type } of placements.slice(0, budget)) {

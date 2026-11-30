@@ -2,7 +2,7 @@ import { reserveAround } from "./algorithms";
 import { Grid, idx, Point } from "./grid";
 import { planContainerSpot, planExtensions } from "./layout";
 
-export type PlannedType = "container" | "extension";
+export type PlannedType = "container" | "extension" | "road";
 
 export interface Placement extends Point {
   type: PlannedType;
@@ -16,6 +16,7 @@ export interface StructurePoint extends Point {
 // Limity wg poziomu kontrolera (indeks = RCL). Stałe z gry trzymamy lokalnie, żeby plan dało się liczyć bez gry.
 export const EXTENSION_LIMIT = [0, 0, 5, 10, 20, 30, 40, 50, 60];
 export const MAX_CONTAINERS = 5;
+export const ROAD_MIN_LEVEL = 3;
 
 export interface BaseContext {
   grid: Grid;
@@ -24,16 +25,19 @@ export interface BaseContext {
   level: number;
   sources: Point[];
   structures: StructurePoint[];
+  /** Pola tras (z `planRoadTiles`): rezerwujemy je od początku, żeby extensiony nie zablokowały przyszłych dróg. */
+  roadTiles?: Set<number>;
 }
 
 const cheb = (a: Point, b: Point) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 
 /**
  * Czysta funkcja: stan pokoju -> lista budów w kolejności ważności (bez limitu placów, tnie wołający).
- * Kolejność: kontenery przy źródłach (ekonomia), potem extensiony.
+ * Kolejność: kontenery przy źródłach (ekonomia), extensiony, na końcu drogi.
  */
 export function planStructures(ctx: BaseContext): Placement[] {
   const { grid, spawn, controller, level, sources, structures } = ctx;
+  const roadTiles = ctx.roadTiles ?? new Set<number>();
   const out: Placement[] = [];
   const count = (type: string) => structures.filter(s => s.type === type).length;
 
@@ -41,6 +45,7 @@ export function planStructures(ctx: BaseContext): Placement[] {
   const blocked = new Set(occupied);
   // źródła i kontroler: pola wokół zostają wolne, bo creepy muszą tam stać
   reserveAround(grid, [...sources, controller], 1).forEach(i => blocked.add(i));
+  roadTiles.forEach(i => blocked.add(i));
 
   const place = (p: Point, type: PlannedType) => {
     out.push({ x: p.x, y: p.y, type });
@@ -65,6 +70,13 @@ export function planStructures(ctx: BaseContext): Placement[] {
   const missing = (EXTENSION_LIMIT[level] ?? 0) - count("extension");
   if (missing > 0) {
     for (const p of planExtensions(grid, spawn, missing, blocked)) place(p, "extension");
+  }
+
+  if (level >= ROAD_MIN_LEVEL) {
+    for (const i of roadTiles) {
+      if (occupied.has(i)) continue; // coś już tu stoi (w tym istniejąca droga)
+      out.push({ x: i % grid.width, y: Math.floor(i / grid.width), type: "road" });
+    }
   }
 
   return out;

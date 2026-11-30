@@ -53,5 +53,11 @@ Bot do Screeps: World w TypeScript (strict) + Rollup. Projekt do nauki programow
 ## Poziom 7: górnicy, nosiciele i kontenery
 
 **Problem:** harvester sam kopie i sam nosi, więc połowę czasu chodzi, a każdy krok to komenda kosztująca CPU; źródło nigdy nie jest wykorzystane w pełni.
-**Rozwiązanie:** rozdzielenie producenta i konsumenta buforem. Górnik (`WORK`×n, jedno `MOVE`) staje na kontenerze przy źródle i tylko kopi, nosiciel (`CARRY`/`MOVE`) zawozi energię zadaniami `refill` z tej samej tablicy zadań. Planner stawia kontener przy każdym źródle (czysta funkcja `planStructures` + BFS do wyboru pola najbliższego spawnowi), a zapotrzebowanie na górników i nosicieli wynika z liczby źródeł z kontenerem.
+**Rozwiązanie:** rozdzielenie producenta i konsumenta buforem. Górnik (`WORK`×n, jedno `MOVE`) staje na kontenerze przy źródle i tylko kopie, nosiciel (`CARRY`/`MOVE`) zawozi energię zadaniami `refill` z tej samej tablicy zadań. Planner stawia kontener przy każdym źródle (czysta funkcja `planStructures` + BFS do wyboru pola najbliższego spawnowi), a zapotrzebowanie na górników i nosicieli wynika z liczby źródeł z kontenerem.
 **Kompromis:** harvestery zostają jako awaria (cel spada do 0 dopiero, gdy komplet górników i nosicieli żyje, i wraca po ich śmierci), co kosztuje chwilową histerezę; nosiciele wybierają „najpełniejszy kontener", więc mogą się tłoczyć, a wymiana na przydział per kontener to osobne zadanie.
+
+## Poziom 8: drogi (Dijkstra)
+
+**Problem:** creepy chodzą po bagnach i objazdach, a ręczne układanie dróg się nie skaluje; BFS nie wystarcza, bo pola mają różny koszt (bagno ≈ 5× droższe od równiny).
+**Rozwiązanie:** Dijkstra na siatce z wagami, oparty na własnym kopcu z Poziomu 2 (leniwe usuwanie wpisów zamiast zmniejszania klucza). Z jednego uruchomienia ze spawnu odtwarzam najtańsze ścieżki do źródeł i kontrolera (do pola sąsiadującego, bo na obiekcie nie da się stanąć), a ich pola stają się planem dróg. Trasy rezerwuję od początku, więc extensiony ich nie zablokują, a drogi powstają dopiero na poziomie 3, po extensionach.
+**Kompromis:** pomijam bagna przy budowie (droga na bagnie kosztuje 5× więcej), więc trasa może mieć „dziury" na bagnie, a plan jest liczony raz z samego terenu i nie uwzględnia faktycznego ruchu creepów (dokładniejsza byłaby mapa cieplna ich kroków).

@@ -2,7 +2,7 @@ import { sourcePoints } from "cache/sources";
 import { planRoadTiles, reserveAround } from "./algorithms";
 import { Grid, gridFromTerrain, Point } from "./grid";
 import { planSpawnSite } from "./layout";
-import { planStructures, StructurePoint } from "./structures";
+import { Placement, planStructures, StructurePoint } from "./structures";
 
 // Tylu placów budowy naraz: builderzy kończą jedno zlecenie zamiast rozpraszać się na wiele.
 const MAX_ACTIVE_SITES = 5;
@@ -51,6 +51,53 @@ function planFirstSpawn(room: Room, controller: StructureController, sites: Cons
   if (spot) room.createConstructionSite(spot.x, spot.y, STRUCTURE_SPAWN);
 }
 
+/** Zbiera stan pokoju i woła czystą funkcję `planStructures` (bez zakładania czegokolwiek). */
+function planFor(
+  room: Room,
+  controller: StructureController,
+  spawn: StructureSpawn,
+  sites: ConstructionSite[]
+): Placement[] {
+  const structures: StructurePoint[] = [
+    ...room.find(FIND_STRUCTURES).map(s => ({ x: s.pos.x, y: s.pos.y, type: s.structureType as string })),
+    ...sites.map(s => ({ x: s.pos.x, y: s.pos.y, type: s.structureType as string }))
+  ];
+
+  const grid = gridFor(room);
+  const sources = sourcePoints(room);
+  return planStructures({
+    grid,
+    spawn: spawn.pos,
+    controller: controller.pos,
+    level: controller.level,
+    sources,
+    structures,
+    roadTiles: roadsFor(room, grid, spawn.pos, [...sources, controller.pos])
+  });
+}
+
+/**
+ * Komenda do konsoli gry: `plan()`. Pokazuje, co planer zrobiłby TERAZ w każdym własnym pokoju
+ * (poziom kontrolera, zajęte place, lista budów), bez czekania na interwał i bez zakładania placów.
+ */
+export function describePlan(): string {
+  const lines: string[] = [];
+  for (const room of Object.values(Game.rooms)) {
+    const controller = room.controller;
+    if (!controller || !controller.my) continue;
+    const spawn = room.find(FIND_MY_SPAWNS)[0];
+    if (!spawn) {
+      lines.push(`${room.name}: brak spawnu`);
+      continue;
+    }
+    const sites = room.find(FIND_MY_CONSTRUCTION_SITES);
+    const plan = planFor(room, controller, spawn, sites);
+    const list = plan.map(p => `${p.type}@${p.x},${p.y}`).join(" ") || "(pusty)";
+    lines.push(`${room.name} RCL${controller.level}: place ${sites.length}/${MAX_ACTIVE_SITES}, plan: ${list}`);
+  }
+  return lines.join("\n") || "brak własnych pokoi";
+}
+
 /** Adapter Game -> plan: zbiera stan pokoju, woła czystą funkcję `planStructures` i zakłada place budowy. */
 export function planBase(): void {
   if (Game.time % PLAN_INTERVAL !== 0) return;
@@ -69,23 +116,7 @@ export function planBase(): void {
     const budget = MAX_ACTIVE_SITES - sites.length;
     if (budget <= 0) continue;
 
-    const structures: StructurePoint[] = [
-      ...room.find(FIND_STRUCTURES).map(s => ({ x: s.pos.x, y: s.pos.y, type: s.structureType as string })),
-      ...sites.map(s => ({ x: s.pos.x, y: s.pos.y, type: s.structureType as string }))
-    ];
-
-    const grid = gridFor(room);
-    const sources = sourcePoints(room);
-    const placements = planStructures({
-      grid,
-      spawn: spawn.pos,
-      controller: controller.pos,
-      level: controller.level,
-      sources,
-      structures,
-      roadTiles: roadsFor(room, grid, spawn.pos, [...sources, controller.pos])
-    });
-
+    const placements = planFor(room, controller, spawn, sites);
     for (const { x, y, type } of placements.slice(0, budget)) {
       const result = room.createConstructionSite(x, y, type as BuildableStructureConstant);
       // błąd zdarza się rzadko (co 50 ticków), więc log nie zaśmieca konsoli, a pozwala zrozumieć, czemu nic nie powstaje

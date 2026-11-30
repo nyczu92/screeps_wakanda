@@ -50,6 +50,19 @@ describe("planBase (mocked room)", () => {
     expect(room.createConstructionSite).toHaveBeenCalledTimes(1);
   });
 
+  it("describePlan shows the plan without creating anything and without waiting for the interval", () => {
+    const room = makeRoom({ name: "W8N8", level: 2 });
+    mockGame().rooms = { W8N8: room };
+    mockGame().time = 101; // poza interwałem planBase
+    jest.resetModules();
+    const text = (require("planning").describePlan as () => string)();
+
+    expect(text).toContain("W8N8 RCL2");
+    expect(text).toContain("container@");
+    expect(text).toContain("extension@");
+    expect(room.createConstructionSite).not.toHaveBeenCalled();
+  });
+
   it("logs a site that the game refused to create", () => {
     const log = jest.spyOn(console, "log").mockImplementation(() => undefined);
     const room = makeRoom({ name: "W7N7", level: 2 });

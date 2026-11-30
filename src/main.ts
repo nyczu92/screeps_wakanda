@@ -10,7 +10,7 @@ import { planExpansion } from "expansion";
 import { recordIntel } from "expansion/intel";
 import { runCreep } from "roles";
 import { runSpawning } from "spawning";
-import { planBase } from "planning";
+import { describePlan, planBase } from "planning";
 import { board, planTasks } from "tasks";
 import { runTowers } from "towers";
 
@@ -20,14 +20,16 @@ declare global {
     log: any;
   }
 }
-// Komendy do konsoli gry: profile() wypisuje statystyki CPU, profileReset() je zeruje.
+// Komendy do konsoli gry: profile() wypisuje statystyki CPU, profileReset() je zeruje, plan() pokazuje plan budowy.
 declare const global: {
   log: any;
   profile: () => string;
   profileReset: () => void;
+  plan: () => string;
 };
 global.profile = report;
 global.profileReset = resetProfile;
+global.plan = describePlan;
 
 // Subskrybenci podpinani raz na reset globala; producenci (monitor, sprzątanie pamięci) nie wiedzą, kto słucha.
 registerDefense(bus);

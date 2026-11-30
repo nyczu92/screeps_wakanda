@@ -47,7 +47,8 @@ describe("planBase (mocked room)", () => {
   it("uses only the remaining site budget", () => {
     const room = makeRoom({ name: "W2N2", level: 3, sites: [{ pos: { x: 1, y: 1 }, structureType: "road" }, { pos: { x: 2, y: 1 }, structureType: "road" }, { pos: { x: 3, y: 1 }, structureType: "road" }, { pos: { x: 4, y: 1 }, structureType: "road" }] });
     run(room);
-    expect(room.createConstructionSite).toHaveBeenCalledTimes(1);
+    // 4 z 5 miejsc zajęte: jeden plac w limicie plus kontener spoza limitu
+    expect(room.createConstructionSite).toHaveBeenCalledTimes(2);
   });
 
   it("lets a container through even when the site limit is already used by older sites", () => {

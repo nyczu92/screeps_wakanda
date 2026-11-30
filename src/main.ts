@@ -3,6 +3,7 @@ import { measure, report, resetProfile } from "cpu/profiler";
 import { ErrorMapper } from "utils/ErrorMapper";
 import { runCreep } from "roles";
 import { runSpawning } from "spawning";
+import { planBase } from "planning";
 import { board, planTasks } from "tasks";
 
 declare global {
@@ -33,6 +34,7 @@ export const loop = ErrorMapper.wrapLoop(() => {
     }
   }
 
+  measure("planBase", planBase);
   measure("planTasks", planTasks);
   measure("spawning", runSpawning);
   for (const name in Game.creeps) {

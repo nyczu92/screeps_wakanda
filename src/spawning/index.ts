@@ -1,5 +1,6 @@
+import { economyDemand } from "economy/demand";
 import { defendersWanted } from "eventing/defense";
-import { bodyCost, buildBody, buildDefenderBody } from "./body";
+import { bodyCost, bodyFor } from "./body";
 import { emptyCounts, planSpawns } from "./planner";
 import { SpawnQueue } from "./spawnQueue";
 
@@ -45,16 +46,19 @@ export function runSpawning(): void {
   spawnsByRoom().forEach((spawns, roomName) => {
     const queue = queueFor(roomName);
     const alive = aliveByRoom.get(roomName) ?? emptyCounts();
-    planSpawns(queue, alive, { defender: defendersWanted(roomName) });
+    planSpawns(queue, alive, {
+      ...economyDemand(Game.rooms[roomName], alive),
+      defender: defendersWanted(roomName)
+    });
 
     const spawn = spawns.find(s => !s.spawning);
     const request = queue.peek();
     if (!spawn || !request) return;
 
-    // Bez harvesterów budujemy z tego, co jest teraz (awaria); normalnie czekamy na pełne extensiony.
+    // Gdy nikt nie dowozi energii, budujemy z tego, co jest teraz (awaria); normalnie czekamy na pełne extensiony.
     const room = spawn.room;
-    const budget = alive.harvester === 0 ? room.energyAvailable : room.energyCapacityAvailable;
-    const body = request.role === "defender" ? buildDefenderBody(budget) : buildBody(budget);
+    const budget = alive.harvester + alive.hauler === 0 ? room.energyAvailable : room.energyCapacityAvailable;
+    const body = bodyFor(request.role, budget);
     // Czekamy zamiast pomijać żądanie: inaczej tańsze role głodziłyby ważniejsze.
     if (body.length === 0 || bodyCost(body) > room.energyAvailable) return;
 

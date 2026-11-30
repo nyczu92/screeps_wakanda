@@ -45,7 +45,7 @@ describe("harvester roles (mocked Game)", () => {
   });
 
   it("goes back to harvesting once its store is empty", () => {
-    const source = { id: "src1" };
+    const source = { id: "src1", pos: { x: 1, y: 1 } };
     mockGame().getObjectById.mockReturnValue(source);
     const room = { name: "W1N1", find: jest.fn(() => [source]), controller: {} };
     const creep = fakeCreep({ name: "h1", state: "deliver", used: 0, free: 50, room });
@@ -57,7 +57,7 @@ describe("harvester roles (mocked Game)", () => {
   });
 
   it("assigns a source once and does not search the room again", () => {
-    const source = { id: "src1" };
+    const source = { id: "src1", pos: { x: 1, y: 1 } };
     mockGame().getObjectById.mockReturnValue(source);
     const room = { name: "W1N1-cache", find: jest.fn(() => [source]), controller: {} };
     const creep = fakeCreep({ name: "h1", state: "harvest", used: 0, free: 50, room });

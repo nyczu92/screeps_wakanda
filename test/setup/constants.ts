@@ -12,6 +12,7 @@ Object.assign(global, {
   FIND_MY_CONSTRUCTION_SITES: 114,
   STRUCTURE_SPAWN: "spawn",
   STRUCTURE_EXTENSION: "extension",
+  STRUCTURE_CONTAINER: "container",
   RESOURCE_ENERGY: "energy",
   WORK: "work",
   CARRY: "carry",

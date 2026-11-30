@@ -1,11 +1,29 @@
 import { SpawnQueue } from "./spawnQueue";
 
-// Stałe cele per pokój. Obrońcy domyślnie 0: ich liczbę podaje zagrożenie (parametr `extra`).
-export const TARGETS: Record<RoleName, number> = { harvester: 2, upgrader: 1, builder: 1, defender: 0 };
-// Najpierw ekonomia (harvester), potem obrona: bez energii nie ma też obrońców.
-export const PRIORITY: Record<RoleName, number> = { harvester: 0, defender: 1, upgrader: 2, builder: 3 };
+// Stałe cele per pokój. Reszta jest dynamiczna i podawana przez `extra` (obrona, ekonomia, ekspansja).
+export const TARGETS: Record<RoleName, number> = {
+  harvester: 2,
+  upgrader: 1,
+  builder: 1,
+  defender: 0,
+  miner: 0,
+  hauler: 0
+};
 
-export const emptyCounts = (): Record<RoleName, number> => ({ harvester: 0, upgrader: 0, builder: 0, defender: 0 });
+// Najpierw ekonomia (harvester, górnik, nosiciel), potem obrona, na końcu rozwój.
+export const PRIORITY: Record<RoleName, number> = {
+  harvester: 0,
+  miner: 1,
+  hauler: 2,
+  defender: 3,
+  upgrader: 4,
+  builder: 5
+};
+
+export const ROLES = Object.keys(TARGETS) as RoleName[];
+
+export const emptyCounts = (): Record<RoleName, number> =>
+  ROLES.reduce((acc, role) => ({ ...acc, [role]: 0 }), {} as Record<RoleName, number>);
 
 /**
  * Dokłada do kolejki brakujące creepy (cel − żywe − już w kolejce).
@@ -17,7 +35,7 @@ export function planSpawns(
   extra: Partial<Record<RoleName, number>> = {}
 ): void {
   const targets = { ...TARGETS, ...extra };
-  for (const role of Object.keys(targets) as RoleName[]) {
+  for (const role of ROLES) {
     const missing = targets[role] - alive[role] - queue.countByRole(role);
     for (let i = 0; i < missing; i++) {
       queue.enqueue({ role, priority: PRIORITY[role] });

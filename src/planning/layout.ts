@@ -2,6 +2,27 @@ import { distanceTransform, floodFill } from "./algorithms";
 import { Grid, idx, Point } from "./grid";
 
 /**
+ * Miejsce na kontener przy źródle: wolne pole stykające się ze źródłem, najbliższe spawnowi
+ * (po realnych przejściach, BFS), bo tamtędy nosiciele będą jeździć najczęściej. Remis: mniejszy indeks.
+ */
+export function planContainerSpot(grid: Grid, source: Point, spawn: Point, blocked: Set<number> = new Set()): Point | undefined {
+  const dist = floodFill(grid, [spawn]);
+  let best = -1;
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      if (dx === 0 && dy === 0) continue;
+      const x = source.x + dx;
+      const y = source.y + dy;
+      if (x < 0 || y < 0 || x >= grid.width || y >= grid.height) continue;
+      const i = idx(grid, x, y);
+      if (grid.walls[i] || blocked.has(i) || dist[i] < 0) continue;
+      if (best === -1 || dist[i] < dist[best] || (dist[i] === dist[best] && i < best)) best = i;
+    }
+  }
+  return best === -1 ? undefined : { x: best % grid.width, y: Math.floor(best / grid.width) };
+}
+
+/**
  * Wybiera `count` pól pod extensiony wokół spawnu:
  *  - tylko pola z dt >= 2 (wszyscy 8 sąsiadów to podłoga), więc nic nie przywiera do ściany,
  *  - wzór szachownicy (ta sama parzystość x+y co spawn), więc między budynkami zostają przejścia dla creepów,

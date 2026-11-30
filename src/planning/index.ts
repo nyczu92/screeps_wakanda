@@ -1,10 +1,7 @@
-import { reserveAround } from "./algorithms";
-import { Grid, gridFromTerrain, Point } from "./grid";
-import { planExtensions } from "./layout";
+import { sourcePoints } from "cache/sources";
+import { Grid, gridFromTerrain } from "./grid";
+import { planStructures, StructurePoint } from "./structures";
 
-// Limit extensionów wg poziomu kontrolera (indeks = RCL). Stała z gry, ale trzymamy ją lokalnie,
-// żeby plan dało się liczyć i testować bez gry.
-const EXTENSION_LIMIT = [0, 0, 5, 10, 20, 30, 40, 50, 60];
 // Tylu placów budowy naraz: builderzy kończą jedno zlecenie zamiast rozpraszać się na wiele.
 const MAX_ACTIVE_SITES = 5;
 const PLAN_INTERVAL = 50;
@@ -21,9 +18,7 @@ function gridFor(room: Room): Grid {
   return grid;
 }
 
-const isExtension = (s: { structureType: string }) => s.structureType === STRUCTURE_EXTENSION;
-
-/** Dokłada place budowy pod extensiony zgodnie z planem. Tworzy je tylko tyle, ile pozwala poziom kontrolera. */
+/** Adapter Game -> plan: zbiera stan pokoju, woła czystą funkcję `planStructures` i zakłada place budowy. */
 export function planBase(): void {
   if (Game.time % PLAN_INTERVAL !== 0) return;
 
@@ -34,25 +29,26 @@ export function planBase(): void {
     const spawn = room.find(FIND_MY_SPAWNS)[0];
     if (!spawn) continue;
 
-    const allowed = EXTENSION_LIMIT[controller.level] ?? 0;
-    const built = room.find(FIND_MY_STRUCTURES, { filter: isExtension }).length;
     const sites = room.find(FIND_MY_CONSTRUCTION_SITES);
-    const planned = sites.filter(isExtension).length;
-    const missing = Math.min(allowed - built - planned, MAX_ACTIVE_SITES - sites.length);
-    if (missing <= 0) continue;
+    const budget = MAX_ACTIVE_SITES - sites.length;
+    if (budget <= 0) continue;
 
-    const grid = gridFor(room);
-    const occupied: Point[] = [
-      ...room.find(FIND_STRUCTURES).map(s => s.pos),
-      ...sites.map(s => s.pos)
+    const structures: StructurePoint[] = [
+      ...room.find(FIND_STRUCTURES).map(s => ({ x: s.pos.x, y: s.pos.y, type: s.structureType as string })),
+      ...sites.map(s => ({ x: s.pos.x, y: s.pos.y, type: s.structureType as string }))
     ];
-    const blocked = reserveAround(grid, occupied, 0);
-    // źródła i kontroler: zostaw wolne pola wokół, bo creepy muszą tam stać
-    const keepFree = reserveAround(grid, [...room.find(FIND_SOURCES).map(s => s.pos), controller.pos], 1);
-    keepFree.forEach(i => blocked.add(i));
 
-    for (const { x, y } of planExtensions(grid, spawn.pos, missing, blocked)) {
-      room.createConstructionSite(x, y, STRUCTURE_EXTENSION);
+    const placements = planStructures({
+      grid: gridFor(room),
+      spawn: spawn.pos,
+      controller: controller.pos,
+      level: controller.level,
+      sources: sourcePoints(room),
+      structures
+    });
+
+    for (const { x, y, type } of placements.slice(0, budget)) {
+      room.createConstructionSite(x, y, type as BuildableStructureConstant);
     }
   }
 }

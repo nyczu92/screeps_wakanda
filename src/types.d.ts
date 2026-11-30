@@ -1,4 +1,4 @@
-type RoleName = "harvester" | "upgrader" | "builder" | "defender";
+type RoleName = "harvester" | "upgrader" | "builder" | "defender" | "miner" | "hauler";
 
 interface CreepMemory {
   role: RoleName;

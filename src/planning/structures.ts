@@ -1,0 +1,71 @@
+import { reserveAround } from "./algorithms";
+import { Grid, idx, Point } from "./grid";
+import { planContainerSpot, planExtensions } from "./layout";
+
+export type PlannedType = "container" | "extension";
+
+export interface Placement extends Point {
+  type: PlannedType;
+}
+
+/** Istniejąca budowla lub plac budowy (dowolnego typu), w postaci niezależnej od API gry. */
+export interface StructurePoint extends Point {
+  type: string;
+}
+
+// Limity wg poziomu kontrolera (indeks = RCL). Stałe z gry trzymamy lokalnie, żeby plan dało się liczyć bez gry.
+export const EXTENSION_LIMIT = [0, 0, 5, 10, 20, 30, 40, 50, 60];
+export const MAX_CONTAINERS = 5;
+
+export interface BaseContext {
+  grid: Grid;
+  spawn: Point;
+  controller: Point;
+  level: number;
+  sources: Point[];
+  structures: StructurePoint[];
+}
+
+const cheb = (a: Point, b: Point) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+
+/**
+ * Czysta funkcja: stan pokoju -> lista budów w kolejności ważności (bez limitu placów, tnie wołający).
+ * Kolejność: kontenery przy źródłach (ekonomia), potem extensiony.
+ */
+export function planStructures(ctx: BaseContext): Placement[] {
+  const { grid, spawn, controller, level, sources, structures } = ctx;
+  const out: Placement[] = [];
+  const count = (type: string) => structures.filter(s => s.type === type).length;
+
+  const occupied = reserveAround(grid, structures, 0);
+  const blocked = new Set(occupied);
+  // źródła i kontroler: pola wokół zostają wolne, bo creepy muszą tam stać
+  reserveAround(grid, [...sources, controller], 1).forEach(i => blocked.add(i));
+
+  const place = (p: Point, type: PlannedType) => {
+    out.push({ x: p.x, y: p.y, type });
+    blocked.add(idx(grid, p.x, p.y));
+    occupied.add(idx(grid, p.x, p.y));
+  };
+
+  if (level >= 2) {
+    const containers = structures.filter(s => s.type === "container");
+    let have = containers.length;
+    for (const source of sources) {
+      if (have >= MAX_CONTAINERS) break;
+      if (containers.some(c => cheb(c, source) <= 1)) continue; // źródło już obsłużone
+      const spot = planContainerSpot(grid, source, spawn, occupied);
+      if (spot) {
+        place(spot, "container");
+        have++;
+      }
+    }
+  }
+
+  const missing = (EXTENSION_LIMIT[level] ?? 0) - count("extension");
+  if (missing > 0) {
+    for (const p of planExtensions(grid, spawn, missing, blocked)) place(p, "extension");
+  }
+
+  return out;
+}

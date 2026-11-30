@@ -6,6 +6,8 @@ import { registerLogger } from "eventing/logger";
 import { RoomMonitor } from "eventing/roomMonitor";
 import { snapshotRooms } from "eventing/snapshot";
 import { ErrorMapper } from "utils/ErrorMapper";
+import { planExpansion } from "expansion";
+import { recordIntel } from "expansion/intel";
 import { runCreep } from "roles";
 import { runSpawning } from "spawning";
 import { planBase } from "planning";
@@ -47,9 +49,11 @@ export const loop = ErrorMapper.wrapLoop(() => {
     }
   }
 
+  measure("intel", recordIntel);
   measure("observe", () => monitor.update(snapshotRooms()));
   measure("planBase", planBase);
   measure("planTasks", planTasks);
+  measure("planExpansion", planExpansion);
   measure("spawning", runSpawning);
   measure("towers", runTowers);
   for (const name in Game.creeps) {

@@ -1,6 +1,7 @@
 import { sourcePoints } from "cache/sources";
-import { planRoadTiles } from "./algorithms";
+import { planRoadTiles, reserveAround } from "./algorithms";
 import { Grid, gridFromTerrain, Point } from "./grid";
+import { planSpawnSite } from "./layout";
 import { planStructures, StructurePoint } from "./structures";
 
 // Tylu placów budowy naraz: builderzy kończą jedno zlecenie zamiast rozpraszać się na wiele.
@@ -32,6 +33,24 @@ function roadsFor(room: Room, grid: Grid, spawn: Point, targets: Point[]): Set<n
   return tiles;
 }
 
+/** Nowo przejęty pokój nie ma spawnu: zakładamy plac budowy w najlepszym miejscu (pionierzy go zbudują). */
+function planFirstSpawn(room: Room, controller: StructureController, sites: ConstructionSite[]): void {
+  if (sites.some(s => s.structureType === STRUCTURE_SPAWN)) return; // już zaplanowany
+
+  const grid = gridFor(room);
+  const sources = sourcePoints(room);
+  const blocked = reserveAround(
+    grid,
+    [...room.find(FIND_STRUCTURES).map(s => s.pos), ...sites.map(s => s.pos)],
+    0
+  );
+  // wokół źródeł i kontrolera zostaje wolne miejsce na creepy
+  reserveAround(grid, [...sources, controller.pos], 1).forEach(i => blocked.add(i));
+
+  const spot = planSpawnSite(grid, [...sources, controller.pos], blocked);
+  if (spot) room.createConstructionSite(spot.x, spot.y, STRUCTURE_SPAWN);
+}
+
 /** Adapter Game -> plan: zbiera stan pokoju, woła czystą funkcję `planStructures` i zakłada place budowy. */
 export function planBase(): void {
   if (Game.time % PLAN_INTERVAL !== 0) return;
@@ -41,9 +60,12 @@ export function planBase(): void {
     if (!controller || !controller.my) continue;
 
     const spawn = room.find(FIND_MY_SPAWNS)[0];
-    if (!spawn) continue;
-
     const sites = room.find(FIND_MY_CONSTRUCTION_SITES);
+    if (!spawn) {
+      planFirstSpawn(room, controller, sites);
+      continue;
+    }
+
     const budget = MAX_ACTIVE_SITES - sites.length;
     if (budget <= 0) continue;
 

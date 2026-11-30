@@ -2,6 +2,7 @@
 Object.assign(global, {
   OK: 0,
   ERR_NOT_IN_RANGE: -9,
+  ERR_NO_PATH: -2,
   FIND_SOURCES: 105,
   FIND_STRUCTURES: 107,
   FIND_HOSTILE_CREEPS: 103,
@@ -21,3 +22,8 @@ Object.assign(global, {
   CARRY: "carry",
   MOVE: "move"
 });
+
+// RoomPosition to klasa gry; w testach wystarczy prosty nośnik współrzędnych.
+(global as any).RoomPosition = class {
+  constructor(public x: number, public y: number, public roomName: string) {}
+};

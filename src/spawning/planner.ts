@@ -7,7 +7,10 @@ export const TARGETS: Record<RoleName, number> = {
   builder: 1,
   defender: 0,
   miner: 0,
-  hauler: 0
+  hauler: 0,
+  scout: 0,
+  claimer: 0,
+  pioneer: 0
 };
 
 // Najpierw ekonomia (harvester, górnik, nosiciel), potem obrona, na końcu rozwój.
@@ -17,7 +20,11 @@ export const PRIORITY: Record<RoleName, number> = {
   hauler: 2,
   defender: 3,
   upgrader: 4,
-  builder: 5
+  builder: 5,
+  // ekspansja na końcu: nie odbiera energii ekonomii i obronie
+  scout: 6,
+  claimer: 7,
+  pioneer: 8
 };
 
 export const ROLES = Object.keys(TARGETS) as RoleName[];

@@ -2,6 +2,46 @@ import { distanceTransform, floodFill } from "./algorithms";
 import { Grid, idx, Point } from "./grid";
 
 /**
+ * Miejsce na pierwszy spawn w nowo przejętym pokoju: przestronne (duża transformata odległościowa, żeby było
+ * gdzie dobudować extensiony) i jak najbliżej wszystkich "kotwic" (źródeł i kontrolera), czyli minimalna
+ * suma odległości z BFS. Remis: mniejszy indeks. Zwraca undefined, gdy w pokoju nie ma sensownego miejsca.
+ */
+export function planSpawnSite(grid: Grid, anchors: Point[], blocked: Set<number> = new Set()): Point | undefined {
+  const dt = distanceTransform(grid);
+  // kotwica może być nieprzechodnia (źródło), więc startujemy z niej i jej sąsiadów naraz
+  const fromAnchor = anchors.map(a => {
+    const starts: Point[] = [];
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) starts.push({ x: a.x + dx, y: a.y + dy });
+    return floodFill(grid, starts);
+  });
+
+  const pick = (minRoom: number): number => {
+    let best = -1;
+    let bestScore = Infinity;
+    for (let i = 0; i < grid.walls.length; i++) {
+      if (grid.walls[i] || blocked.has(i) || dt[i] < minRoom) continue;
+      let score = 0;
+      let reachable = true;
+      for (const dist of fromAnchor) {
+        if (dist[i] < 0) {
+          reachable = false;
+          break;
+        }
+        score += dist[i];
+      }
+      if (reachable && score < bestScore) {
+        best = i;
+        bestScore = score;
+      }
+    }
+    return best;
+  };
+
+  const best = pick(3) !== -1 ? pick(3) : pick(2); // najpierw przestronne, w ostateczności ciasne
+  return best === -1 ? undefined : { x: best % grid.width, y: Math.floor(best / grid.width) };
+}
+
+/**
  * Miejsce na kontener przy źródle: wolne pole stykające się ze źródłem, najbliższe spawnowi
  * (po realnych przejściach, BFS), bo tamtędy nosiciele będą jeździć najczęściej. Remis: mniejszy indeks.
  */

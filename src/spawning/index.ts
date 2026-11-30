@@ -1,8 +1,11 @@
 import { economyDemand } from "economy/demand";
 import { defendersWanted } from "eventing/defense";
+import { expansionDemand } from "expansion";
 import { bodyCost, bodyFor } from "./body";
 import { emptyCounts, planSpawns } from "./planner";
 import { SpawnQueue } from "./spawnQueue";
+
+const TRAVELLERS: RoleName[] = ["claimer", "pioneer"];
 
 // Osobna kolejka na pokój: prośby jednego pokoju nie blokują spawnu w drugim.
 const queues = new Map<string, SpawnQueue>();
@@ -48,6 +51,7 @@ export function runSpawning(): void {
     const alive = aliveByRoom.get(roomName) ?? emptyCounts();
     planSpawns(queue, alive, {
       ...economyDemand(Game.rooms[roomName], alive),
+      ...expansionDemand(Game.rooms[roomName]),
       defender: defendersWanted(roomName)
     });
 
@@ -62,8 +66,10 @@ export function runSpawning(): void {
     // Czekamy zamiast pomijać żądanie: inaczej tańsze role głodziłyby ważniejsze.
     if (body.length === 0 || bodyCost(body) > room.energyAvailable) return;
 
+    // Role podróżujące dostają cel z aktualnego planu przejęcia (zwiadowca wybiera sobie cel sam).
+    const target = TRAVELLERS.includes(request.role) ? Memory.expansion?.target : undefined;
     const result = spawn.spawnCreep(body, `${request.role}-${roomName}-${Game.time}`, {
-      memory: { role: request.role, home: roomName }
+      memory: { role: request.role, home: roomName, ...(target ? { target } : {}) }
     });
     if (result === OK) queue.dequeue();
   });

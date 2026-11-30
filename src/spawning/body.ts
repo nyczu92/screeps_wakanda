@@ -1,5 +1,7 @@
 // Koszty trzymamy lokalnie (a nie w BODYPART_COST), żeby czyste funkcje działały też w testach poza grą.
-const COST: Record<string, number> = { work: 100, carry: 50, move: 50, attack: 80 };
+const COST: Record<string, number> = { work: 100, carry: 50, move: 50, attack: 80, claim: 600 };
+/** CLAIM (600) + MOVE (50): tyle musi mieć pojemność pokoju, żeby w ogóle zbudować claimera. */
+export const CLAIMER_COST = 650;
 const WORKER_SET: BodyPartConstant[] = ["work", "carry", "move"];
 const DEFENDER_SET: BodyPartConstant[] = ["attack", "move"];
 const MAX_SETS = 5;
@@ -42,6 +44,16 @@ export function buildHaulerBody(budget: number): BodyPartConstant[] {
   return repeatSet(["carry", "move"], budget, MAX_HAULER_SETS);
 }
 
+/** Zwiadowca: jedno MOVE, najtańszy możliwy creep. */
+export function buildScoutBody(budget: number): BodyPartConstant[] {
+  return budget >= COST.move ? ["move"] : [];
+}
+
+/** Claimer: [CLAIM, MOVE]; pusta tablica, dopóki nie stać nas na 650. */
+export function buildClaimerBody(budget: number): BodyPartConstant[] {
+  return budget >= CLAIMER_COST ? ["claim", "move"] : [];
+}
+
 /** Wybór ciała dla roli. Pusta tablica = nie stać nas jeszcze na tę rolę. */
 export function bodyFor(role: RoleName, budget: number): BodyPartConstant[] {
   switch (role) {
@@ -51,6 +63,10 @@ export function bodyFor(role: RoleName, budget: number): BodyPartConstant[] {
       return buildMinerBody(budget);
     case "hauler":
       return buildHaulerBody(budget);
+    case "scout":
+      return buildScoutBody(budget);
+    case "claimer":
+      return buildClaimerBody(budget);
     default:
       return buildBody(budget);
   }

@@ -9,13 +9,13 @@ describe("planBase (mocked room)", () => {
   const terrain = { get: (x: number, y: number) => (x === 0 || y === 0 || x === 49 || y === 49 ? 1 : 0) };
   const spawnPos = { x: 25, y: 25 };
 
-  function makeRoom(opts: { name: string; level: number; structures?: any[]; sites?: any[] }) {
+  function makeRoom(opts: { name: string; level: number; structures?: any[]; sites?: any[]; noSpawn?: boolean }) {
     return fakeRoom(
       opts.name,
       {
-        [FIND_MY_SPAWNS]: [{ pos: spawnPos }],
+        [FIND_MY_SPAWNS]: opts.noSpawn ? [] : [{ pos: spawnPos }],
         [FIND_MY_CONSTRUCTION_SITES]: opts.sites ?? [],
-        [FIND_STRUCTURES]: [{ pos: spawnPos, structureType: "spawn" }, ...(opts.structures ?? [])],
+        [FIND_STRUCTURES]: [...(opts.noSpawn ? [] : [{ pos: spawnPos, structureType: "spawn" }]), ...(opts.structures ?? [])],
         [FIND_SOURCES]: [{ id: "s1", pos: { x: 10, y: 10 } }]
       },
       {
@@ -56,9 +56,22 @@ describe("planBase (mocked room)", () => {
     expect(room.createConstructionSite).not.toHaveBeenCalled();
   });
 
-  it("does nothing in a room without a spawn", () => {
-    const room = makeRoom({ name: "W5N5", level: 3 });
-    room.find.mockImplementation(() => []);
+  it("places the first spawn site in a freshly claimed room without a spawn", () => {
+    const room = makeRoom({ name: "W5N5", level: 1, noSpawn: true });
+    run(room);
+
+    expect(room.createConstructionSite).toHaveBeenCalledTimes(1);
+    const [x, y, type] = room.createConstructionSite.mock.calls[0];
+    expect(type).toBe("spawn");
+    // z dala od ścian, źródła (10,10) i kontrolera (40,40), ale w pokoju
+    expect(x).toBeGreaterThan(2);
+    expect(y).toBeGreaterThan(2);
+    expect(Math.max(Math.abs(x - 10), Math.abs(y - 10))).toBeGreaterThan(1);
+  });
+
+  it("does not queue a second spawn site while one is already waiting to be built", () => {
+    const site = { pos: { x: 20, y: 20 }, structureType: "spawn" };
+    const room = makeRoom({ name: "W6N6", level: 1, noSpawn: true, sites: [site] });
     run(room);
     expect(room.createConstructionSite).not.toHaveBeenCalled();
   });

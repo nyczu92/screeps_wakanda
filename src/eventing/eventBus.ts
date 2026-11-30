@@ -4,6 +4,8 @@ export interface GameEvents {
   hostilesCleared: { room: string };
   creepDied: { name: string; role: RoleName; room?: string };
   controllerUpgraded: { room: string; level: number };
+  expansionStarted: { from: string; to: string };
+  expansionCompleted: { room: string };
 }
 
 type Handler<K extends keyof GameEvents> = (payload: GameEvents[K]) => void;

@@ -13,3 +13,9 @@ Bot do Screeps: World w TypeScript (strict) + Rollup. Projekt do nauki programow
 **Problem:** gra uruchamia jeden plik JS, a ja chcę pisać typowany, modułowy kod i mieć powtarzalny deploy.
 **Rozwiązanie:** starter `screepers/screeps-typescript-starter`; Rollup bundluje moduły TS do jednego `main.js`, a skrypt kopiuje wynik do folderu gry albo wysyła przez API z tokenem.
 **Kompromis:** bundle i sourcemapy to dodatkowy krok builda, ale zyskuję typy, `strict` i testowalność; sekrety trzymam w `screeps.json` (w `.gitignore`).
+
+## Poziom 1: role jako maszyna stanów
+
+**Problem:** logika roli w jednej funkcji z `if (creep.memory.working) ... else ...` szybko puchnie i nie da się jej przetestować bez gry.
+**Rozwiązanie:** generyczna maszyna stanów (`src/fsm/stateMachine.ts`). Każdy stan to `transition` (czysta decyzja o zmianie stanu) i `act` (rozkaz dla creepa); stan żyje w `creep.memory.state`. Role (`harvester`, `upgrader`, `builder`) to tylko dane opisujące stany.
+**Kompromis:** więcej plików i abstrakcji niż przy prostych if-ach, ale nowa rola to ~20 linii deklaratywnego opisu, a przejścia da się testować na atrapach creepów.

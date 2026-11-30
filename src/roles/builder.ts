@@ -1,6 +1,6 @@
 import { StateMachine } from "fsm/stateMachine";
 import { board } from "tasks";
-import { MOVE_OPTS, harvestSource, isEmpty, isFull, upgradeController } from "./common";
+import { MOVE_OPTS, gatherEnergy, isEmpty, isFull, upgradeController } from "./common";
 
 type S = "harvest" | "build";
 
@@ -9,7 +9,7 @@ export const builder: StateMachine<S> = {
   states: {
     harvest: {
       transition: creep => (isFull(creep) ? "build" : undefined),
-      act: harvestSource
+      act: gatherEnergy
     },
     build: {
       transition: creep => (isEmpty(creep) ? "harvest" : undefined),

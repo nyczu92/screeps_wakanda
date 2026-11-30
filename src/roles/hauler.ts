@@ -1,24 +1,11 @@
 import { containersIn } from "cache/structures";
+import { fullestContainer } from "economy/containers";
 import { StateMachine } from "fsm/stateMachine";
 import { MOVE_OPTS, deliverEnergy, isEmpty } from "./common";
 
 type S = "pickup" | "deliver";
 
-/** Kontener z największym zapasem energii (czysta decyzja: łatwa do testu). */
-export function fullestContainer<T extends { store: { getUsedCapacity(r?: ResourceConstant): number | null } }>(
-  containers: T[]
-): T | undefined {
-  let best: T | undefined;
-  let bestEnergy = 0;
-  for (const c of containers) {
-    const energy = c.store.getUsedCapacity(RESOURCE_ENERGY) ?? 0;
-    if (energy > bestEnergy) {
-      best = c;
-      bestEnergy = energy;
-    }
-  }
-  return best;
-}
+export { fullestContainer }; // dla wstecznej zgodności importów; logika mieszka w economy/containers
 
 /** Ruszamy z ładunkiem, gdy mamy co najmniej połowę pojemności: spawn nie czeka na pełne objuczenie. */
 const loadedEnough = (creep: Creep): boolean =>

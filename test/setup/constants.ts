@@ -14,6 +14,8 @@ Object.assign(global, {
   STRUCTURE_SPAWN: "spawn",
   STRUCTURE_EXTENSION: "extension",
   STRUCTURE_CONTAINER: "container",
+  STRUCTURE_TOWER: "tower",
+  STRUCTURE_ROAD: "road",
   RESOURCE_ENERGY: "energy",
   WORK: "work",
   CARRY: "carry",

@@ -32,7 +32,7 @@ describe("planBase (mocked room)", () => {
     load()();
   }
 
-  it("builds a container at the source before any extension, capped by active sites", () => {
+  it("builds a container, then the tower, then extensions, capped by active sites", () => {
     const room = makeRoom({ name: "W1N1", level: 3 });
     run(room);
 
@@ -40,7 +40,8 @@ describe("planBase (mocked room)", () => {
     expect(calls).toHaveLength(5);
     expect(calls[0][2]).toBe("container");
     expect(Math.max(Math.abs(calls[0][0] - 10), Math.abs(calls[0][1] - 10))).toBe(1);
-    expect(calls.slice(1).every((c: any[]) => c[2] === "extension")).toBe(true);
+    expect(calls[1][2]).toBe("tower");
+    expect(calls.slice(2).every((c: any[]) => c[2] === "extension")).toBe(true);
   });
 
   it("uses only the remaining site budget", () => {

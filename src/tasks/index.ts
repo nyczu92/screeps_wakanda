@@ -13,8 +13,10 @@ export function planTasks(): void {
 
     const needEnergy = room.find(FIND_MY_STRUCTURES, {
       filter: s =>
-        (s.structureType === STRUCTURE_SPAWN || s.structureType === STRUCTURE_EXTENSION) &&
-        (s as StructureSpawn | StructureExtension).store.getFreeCapacity(RESOURCE_ENERGY) > 0
+        (s.structureType === STRUCTURE_SPAWN ||
+          s.structureType === STRUCTURE_EXTENSION ||
+          s.structureType === STRUCTURE_TOWER) &&
+        (s as StructureSpawn | StructureExtension | StructureTower).store.getFreeCapacity(RESOURCE_ENERGY) > 0
     });
     for (const s of needEnergy) {
       board.add({
@@ -22,7 +24,8 @@ export function planTasks(): void {
         kind: "refill",
         room: room.name,
         targetId: s.id,
-        priority: s.structureType === STRUCTURE_SPAWN ? 0 : 1
+        // spawn i wieża przed extensionami: bez spawnu nie ma creepów, bez wieży nie ma obrony
+        priority: s.structureType === STRUCTURE_EXTENSION ? 1 : 0
       });
     }
 

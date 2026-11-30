@@ -61,3 +61,9 @@ Bot do Screeps: World w TypeScript (strict) + Rollup. Projekt do nauki programow
 **Problem:** creepy chodzą po bagnach i objazdach, a ręczne układanie dróg się nie skaluje; BFS nie wystarcza, bo pola mają różny koszt (bagno ≈ 5× droższe od równiny).
 **Rozwiązanie:** Dijkstra na siatce z wagami, oparty na własnym kopcu z Poziomu 2 (leniwe usuwanie wpisów zamiast zmniejszania klucza). Z jednego uruchomienia ze spawnu odtwarzam najtańsze ścieżki do źródeł i kontrolera (do pola sąsiadującego, bo na obiekcie nie da się stanąć), a ich pola stają się planem dróg. Trasy rezerwuję od początku, więc extensiony ich nie zablokują, a drogi powstają dopiero na poziomie 3, po extensionach.
 **Kompromis:** pomijam bagna przy budowie (droga na bagnie kosztuje 5× więcej), więc trasa może mieć „dziury" na bagnie, a plan jest liczony raz z samego terenu i nie uwzględnia faktycznego ruchu creepów (dokładniejsza byłaby mapa cieplna ich kroków).
+
+## Poziom 9: wieże i naprawy
+
+**Problem:** obrońcy-creepy są drogie i wolne (spawn, dojazd), a drogi i kontenery się rozpadają, więc bez konserwacji infrastruktura z Poziomów 7 i 8 po czasie znika.
+**Rozwiązanie:** wieża strzela do najbliższego wroga (`findClosestByRange`, tańsze od wyszukiwania ścieżki), a w spokoju co 10 ticków naprawia najbardziej uszkodzoną drogę lub kontener (`pickRepairTarget`, czysta funkcja po odsetku wytrzymałości), zostawiając rezerwę energii na strzały. Planner stawia wieżę przed extensionami, a tablica zadań dowozi do niej energię z tym samym priorytetem co do spawnu.
+**Kompromis:** wieża to stały koszt energii i jedna z niewielu rzeczy, której nie da się „wyłączyć" w ataku, a jej celność spada z odległością; obrońcy-creepy zostają jako uzupełnienie, bo wieża sama nie zatrzyma silnego najazdu, i nie ma osobnej roli naprawiacza (naprawy tylko dróg i kontenerów, bez murów).

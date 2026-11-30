@@ -10,6 +10,7 @@ import { runCreep } from "roles";
 import { runSpawning } from "spawning";
 import { planBase } from "planning";
 import { board, planTasks } from "tasks";
+import { runTowers } from "towers";
 
 declare global {
   interface Memory {
@@ -50,6 +51,7 @@ export const loop = ErrorMapper.wrapLoop(() => {
   measure("planBase", planBase);
   measure("planTasks", planTasks);
   measure("spawning", runSpawning);
+  measure("towers", runTowers);
   for (const name in Game.creeps) {
     runCreep(Game.creeps[name]);
   }

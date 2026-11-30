@@ -113,11 +113,16 @@ export function planBase(): void {
       continue;
     }
 
-    const budget = MAX_ACTIVE_SITES - sites.length;
-    if (budget <= 0) continue;
+    // Kontenery nie liczą się do limitu placów: ekonomia nie może czekać, aż skończą się wcześniej założone extensiony
+    // (inaczej stary plan blokowałby nowszy, ważniejszy). Reszta mieści się w limicie.
+    let budget = MAX_ACTIVE_SITES - sites.length;
 
     const placements = planFor(room, controller, spawn, sites);
-    for (const { x, y, type } of placements.slice(0, budget)) {
+    for (const { x, y, type } of placements) {
+      if (type !== "container") {
+        if (budget <= 0) continue;
+        budget--;
+      }
       const result = room.createConstructionSite(x, y, type as BuildableStructureConstant);
       // błąd zdarza się rzadko (co 50 ticków), więc log nie zaśmieca konsoli, a pozwala zrozumieć, czemu nic nie powstaje
       if (result !== OK) console.log(`[planBase] ${room.name}: ${type} at ${x},${y} failed with code ${result}`);

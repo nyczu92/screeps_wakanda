@@ -37,7 +37,7 @@ describe("planBase (mocked room)", () => {
     run(room);
 
     const calls = room.createConstructionSite.mock.calls;
-    expect(calls).toHaveLength(5);
+    expect(calls).toHaveLength(6); // kontener spoza limitu + 5 placów w limicie
     expect(calls[0][2]).toBe("container");
     expect(Math.max(Math.abs(calls[0][0] - 10), Math.abs(calls[0][1] - 10))).toBe(1);
     expect(calls[1][2]).toBe("tower");
@@ -48,6 +48,15 @@ describe("planBase (mocked room)", () => {
     const room = makeRoom({ name: "W2N2", level: 3, sites: [{ pos: { x: 1, y: 1 }, structureType: "road" }, { pos: { x: 2, y: 1 }, structureType: "road" }, { pos: { x: 3, y: 1 }, structureType: "road" }, { pos: { x: 4, y: 1 }, structureType: "road" }] });
     run(room);
     expect(room.createConstructionSite).toHaveBeenCalledTimes(1);
+  });
+
+  it("lets a container through even when the site limit is already used by older sites", () => {
+    const sites = Array.from({ length: 5 }, (_, i) => ({ pos: { x: 30 + i * 2, y: 30 }, structureType: "extension" }));
+    const room = makeRoom({ name: "W9N9", level: 2, sites });
+    run(room);
+
+    const types = room.createConstructionSite.mock.calls.map((c: any[]) => c[2]);
+    expect(types).toEqual(["container"]); // extensiony czekają, kontener nie
   });
 
   it("describePlan shows the plan without creating anything and without waiting for the interval", () => {

@@ -2,6 +2,21 @@ import { TaskBoard } from "./taskBoard";
 
 export const board = new TaskBoard();
 
+/** Co budować najpierw: spawn, potem ekonomia (kontenery) i obrona (wieża), potem extensiony, na końcu drogi. */
+export function buildPriority(type: string | undefined): number {
+  switch (type) {
+    case "spawn":
+      return 0;
+    case "container":
+    case "tower":
+      return 1;
+    case "road":
+      return 3;
+    default:
+      return 2;
+  }
+}
+
 const PLAN_INTERVAL = 5; // ticków; add() jest idempotentne, więc rzadsze skanowanie pokoju oszczędza CPU
 
 /** Zamienia stan świata na zadania: napełnij spawn/extensiony, zbuduj place budowy. */
@@ -30,7 +45,13 @@ export function planTasks(): void {
     }
 
     for (const site of room.find(FIND_MY_CONSTRUCTION_SITES)) {
-      board.add({ id: `build:${site.id}`, kind: "build", room: room.name, targetId: site.id, priority: 2 });
+      board.add({
+        id: `build:${site.id}`,
+        kind: "build",
+        room: room.name,
+        targetId: site.id,
+        priority: buildPriority(site.structureType)
+      });
     }
   }
 }

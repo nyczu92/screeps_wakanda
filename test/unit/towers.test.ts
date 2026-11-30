@@ -114,6 +114,26 @@ describe("tower planning and refilling", () => {
     expect(planStructures(ctx(3, [{ x: tower.x, y: tower.y, type: "tower" }])).some(p => p.type === "tower")).toBe(false);
   });
 
+  it("builds the container site before extension and road sites", () => {
+    const room = fakeRoom("T-build", {
+      [FIND_MY_STRUCTURES]: [],
+      [FIND_MY_CONSTRUCTION_SITES]: [
+        { id: "road1", structureType: "road" },
+        { id: "ext1", structureType: "extension" },
+        { id: "con1", structureType: "container" }
+      ]
+    });
+    mockGame().rooms = { "T-build": room };
+    mockGame().time = 100;
+
+    planTasks();
+
+    expect(board.claim("b1", ["build"], "T-build")?.id).toBe("build:con1");
+    expect(board.claim("b2", ["build"], "T-build")?.id).toBe("build:ext1");
+    expect(board.claim("b3", ["build"], "T-build")?.id).toBe("build:road1");
+    ["b1", "b2", "b3"].forEach(n => board.complete(n));
+  });
+
   it("queues refill tasks for towers with the same priority as the spawn", () => {
     const room = fakeRoom("T-tasks", {
       [FIND_MY_STRUCTURES]: [

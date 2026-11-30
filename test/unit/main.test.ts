@@ -27,7 +27,7 @@ describe("main", () => {
     Memory.creeps.persistValue = "any value";
     Memory.creeps.notPersistValue = "any value";
 
-    Game.creeps.persistValue = "any value";
+    Game.creeps.persistValue = { memory: {} }; // nieznana rola: pętla ma go pominąć
 
     loop();
 

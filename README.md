@@ -31,3 +31,9 @@ Bot do Screeps: World w TypeScript (strict) + Rollup. Projekt do nauki programow
 **Problem:** kod Screeps zależy od globalnych `Game`, `Memory` i stałych (`OK`, `FIND_*`), których nie ma w Node, więc nie da się go uruchomić poza grą, a debugowanie w grze jest wolne.
 **Rozwiązanie:** Jest + ts-jest; stałe i świeże `Game`/`Memory` ustawiają pliki setup przed każdym testem, a creepy to atrapy z `jest.fn()`, dzięki czemu sprawdzam wywołania (`transfer`, `moveTo`). Czystą logikę (kopiec, kolejka, ciało creepa, tablica zadań) testuję bez żadnych mocków, a role i planner na atrapach pokoju.
 **Kompromis:** atrapy są uproszczeniem (np. `find` ignoruje filtr), więc testy nie zastąpią próby w grze; im więcej logiki jest czystej, tym mniej mocków i tym lepiej. Singletony modułów (`board`) wymagają sprzątania po testach lub `jest.resetModules()`.
+
+## Poziom 4: wydajność CPU
+
+**Problem:** limit na shardzie 3 to 20 CPU na tick, a najdroższe rzeczy to pathfinding (`findClosestByPath` co tick dla każdego creepa) i parsowanie/serializacja całego `Memory`. Bez pomiarów nie wiadomo, co optymalizować.
+**Rozwiązanie:** `measure()` opakowuje fragmenty pętli i zbiera statystyki w globalu (konsola: `profile()`); każdy creep dostaje na stałe przypisane źródło (`memory.sourceId`, rozkładane po najmniej obciążonych), listę źródeł pokoju trzymam w cache bez wygasania, a `cachedPerTick` memoizuje obliczenia w obrębie jednego ticka. Ruch używa `reusePath: 10`, a `memoryHack` ponownie wykorzystuje sparsowany `Memory` z poprzedniego ticka zamiast parsować od nowa.
+**Kompromis:** cache oznacza ryzyko nieaktualnych danych (dlatego wygasanie per tick lub tylko dla danych statycznych), a `memoryHack` opiera się na nieudokumentowanym `RawMemory._parsed`, więc może przestać działać po zmianie silnika; oszczędność CPU kupuję złożonością i trudniejszym debugowaniem.

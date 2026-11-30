@@ -1,5 +1,5 @@
 import { StateMachine } from "fsm/stateMachine";
-import { harvestNearest, isEmpty, isFull, upgradeController } from "./common";
+import { harvestSource, isEmpty, isFull, upgradeController } from "./common";
 
 type S = "harvest" | "upgrade";
 
@@ -8,7 +8,7 @@ export const upgrader: StateMachine<S> = {
   states: {
     harvest: {
       transition: creep => (isFull(creep) ? "upgrade" : undefined),
-      act: harvestNearest
+      act: harvestSource
     },
     upgrade: {
       transition: creep => (isEmpty(creep) ? "harvest" : undefined),

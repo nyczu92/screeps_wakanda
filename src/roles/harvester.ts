@@ -1,6 +1,6 @@
 import { StateMachine } from "fsm/stateMachine";
 import { board } from "tasks";
-import { harvestNearest, isEmpty, isFull, upgradeController } from "./common";
+import { MOVE_OPTS, harvestSource, isEmpty, isFull, upgradeController } from "./common";
 
 type S = "harvest" | "deliver";
 
@@ -9,7 +9,7 @@ export const harvester: StateMachine<S> = {
   states: {
     harvest: {
       transition: creep => (isFull(creep) ? "deliver" : undefined),
-      act: harvestNearest
+      act: harvestSource
     },
     deliver: {
       transition: creep => (isEmpty(creep) ? "harvest" : undefined),
@@ -25,7 +25,7 @@ export const harvester: StateMachine<S> = {
           return;
         }
         if (creep.transfer(target, RESOURCE_ENERGY) === ERR_NOT_IN_RANGE) {
-          creep.moveTo(target);
+          creep.moveTo(target, MOVE_OPTS);
         }
       }
     }

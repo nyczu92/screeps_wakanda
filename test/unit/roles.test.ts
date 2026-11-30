@@ -22,7 +22,7 @@ describe("harvester roles (mocked Game)", () => {
     runStateMachine(creep, harvester);
 
     expect(creep.transfer).toHaveBeenCalledWith(target, "energy");
-    expect(creep.moveTo).toHaveBeenCalledWith(target);
+    expect(creep.moveTo).toHaveBeenCalledWith(target, { reusePath: 10 });
   });
 
   it("drops a task whose target is already full instead of transferring", () => {
@@ -45,9 +45,28 @@ describe("harvester roles (mocked Game)", () => {
   });
 
   it("goes back to harvesting once its store is empty", () => {
-    const creep = fakeCreep({ name: "h1", state: "deliver", used: 0, free: 50 });
+    const source = { id: "src1" };
+    mockGame().getObjectById.mockReturnValue(source);
+    const room = { name: "W1N1", find: jest.fn(() => [source]), controller: {} };
+    const creep = fakeCreep({ name: "h1", state: "deliver", used: 0, free: 50, room });
+
     runStateMachine(creep, harvester);
+
     expect(creep.memory.state).toBe("harvest");
+    expect(creep.harvest).toHaveBeenCalledWith(source);
+  });
+
+  it("assigns a source once and does not search the room again", () => {
+    const source = { id: "src1" };
+    mockGame().getObjectById.mockReturnValue(source);
+    const room = { name: "W1N1-cache", find: jest.fn(() => [source]), controller: {} };
+    const creep = fakeCreep({ name: "h1", state: "harvest", used: 0, free: 50, room });
+
+    runStateMachine(creep, harvester);
+    runStateMachine(creep, harvester);
+
+    expect(creep.memory.sourceId).toBe("src1");
+    expect(room.find).toHaveBeenCalledTimes(1); // drugi tick korzysta z cache
   });
 });
 

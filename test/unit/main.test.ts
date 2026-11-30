@@ -1,37 +1,20 @@
-import {assert} from "chai";
-import {loop} from "../../src/main";
-import {Game, Memory} from "./mock"
+import { loop } from "../../src/main";
+import { mockGame, mockMemory } from "../helpers";
 
-describe("main", () => {
-  before(() => {
-    // runs before all test in this block
+describe("main loop", () => {
+  it("exports a loop function that returns void", () => {
+    expect(typeof loop).toBe("function");
+    expect(loop()).toBeUndefined();
   });
 
-  beforeEach(() => {
-    // runs before each test in this block
-    // @ts-ignore : allow adding Game to global
-    global.Game = _.clone(Game);
-    // @ts-ignore : allow adding Memory to global
-    global.Memory = _.clone(Memory);
-  });
-
-  it("should export a loop function", () => {
-    assert.isTrue(typeof loop === "function");
-  });
-
-  it("should return void when called with no context", () => {
-    assert.isUndefined(loop());
-  });
-
-  it("Automatically delete memory of missing creeps", () => {
-    Memory.creeps.persistValue = "any value";
-    Memory.creeps.notPersistValue = "any value";
-
-    Game.creeps.persistValue = { memory: {} }; // nieznana rola: pętla ma go pominąć
+  it("deletes memory of creeps that no longer exist", () => {
+    mockMemory().creeps.alive = { role: "unknown" };
+    mockMemory().creeps.dead = { role: "unknown" };
+    mockGame().creeps.alive = { name: "alive", memory: { role: "unknown" } };
 
     loop();
 
-    assert.isDefined(Memory.creeps.persistValue);
-    assert.isUndefined(Memory.creeps.notPersistValue);
+    expect(mockMemory().creeps.alive).toBeDefined();
+    expect(mockMemory().creeps.dead).toBeUndefined();
   });
 });

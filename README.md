@@ -25,3 +25,9 @@ Bot do Screeps: World w TypeScript (strict) + Rollup. Projekt do nauki programow
 **Problem:** spawner z `if (liczba < cel)` nie ma pojęcia o ważności (harvester przed builderem) i wybiera tylko jedną rzecz na tick; creepy same szukają celów (`findClosestByPath`), więc kilku bierze to samo i dużo CPU idzie na wyszukiwanie.
 **Rozwiązanie:** ręcznie napisany kopiec binarny (`PriorityQueue`, stabilny, push/pop w O(log n)) napędza kolejkę spawnu i tablicę zadań (`refill`, `build`). Planner raz na 5 ticków zamienia stan pokoju na zadania, creep tylko je „claimuje"; dodawanie jest idempotentne (deterministyczne id), a zadanie zmarłego creepa wraca do kolejki.
 **Kompromis:** kolejka i tablica żyją w pamięci globala, nie w `Memory`: nie płacimy za JSON, ale po resecie globala tracimy stan (planner odbudowuje go z gry w kilka ticków). Spawner czeka na energię na szczycie kolejki zamiast pomijać żądanie, kosztem chwilowej bezczynności.
+
+## Poziom 3: testy jednostkowe bez gry (Jest)
+
+**Problem:** kod Screeps zależy od globalnych `Game`, `Memory` i stałych (`OK`, `FIND_*`), których nie ma w Node, więc nie da się go uruchomić poza grą, a debugowanie w grze jest wolne.
+**Rozwiązanie:** Jest + ts-jest; stałe i świeże `Game`/`Memory` ustawiają pliki setup przed każdym testem, a creepy to atrapy z `jest.fn()`, dzięki czemu sprawdzam wywołania (`transfer`, `moveTo`). Czystą logikę (kopiec, kolejka, ciało creepa, tablica zadań) testuję bez żadnych mocków, a role i planner na atrapach pokoju.
+**Kompromis:** atrapy są uproszczeniem (np. `find` ignoruje filtr), więc testy nie zastąpią próby w grze; im więcej logiki jest czystej, tym mniej mocków i tym lepiej. Singletony modułów (`board`) wymagają sprzątania po testach lub `jest.resetModules()`.

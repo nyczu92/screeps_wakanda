@@ -1,0 +1,14 @@
+// Gra wstrzykuje stałe jako globalne zmienne; w Node ich nie ma. Wartości jak w prawdziwym API Screeps.
+Object.assign(global, {
+  OK: 0,
+  ERR_NOT_IN_RANGE: -9,
+  FIND_SOURCES_ACTIVE: 104,
+  FIND_MY_STRUCTURES: 108,
+  FIND_MY_CONSTRUCTION_SITES: 114,
+  STRUCTURE_SPAWN: "spawn",
+  STRUCTURE_EXTENSION: "extension",
+  RESOURCE_ENERGY: "energy",
+  WORK: "work",
+  CARRY: "carry",
+  MOVE: "move"
+});

@@ -1,50 +1,47 @@
-import { assert } from "chai";
 import { PriorityQueue } from "../../src/ds/PriorityQueue";
 
 const numbers = () => new PriorityQueue<number>((a, b) => a - b);
 
+function drain<T>(q: PriorityQueue<T>): T[] {
+  const out: T[] = [];
+  while (q.size > 0) out.push(q.pop() as T);
+  return out;
+}
+
 describe("PriorityQueue", () => {
   it("returns undefined when empty", () => {
     const q = numbers();
-    assert.isUndefined(q.pop());
-    assert.isUndefined(q.peek());
-    assert.equal(q.size, 0);
+    expect(q.pop()).toBeUndefined();
+    expect(q.peek()).toBeUndefined();
+    expect(q.size).toBe(0);
   });
 
   it("pops items in priority order", () => {
     const q = numbers();
     [5, 1, 4, 2, 3, 9, 0].forEach(n => q.push(n));
-    const out: number[] = [];
-    while (q.size > 0) out.push(q.pop() as number);
-    assert.deepEqual(out, [0, 1, 2, 3, 4, 5, 9]);
+    expect(drain(q)).toEqual([0, 1, 2, 3, 4, 5, 9]);
   });
 
   it("is stable: equal priorities come out in insertion order", () => {
     const q = new PriorityQueue<{ p: number; name: string }>((a, b) => a.p - b.p);
     ["a", "b", "c", "d", "e"].forEach(name => q.push({ p: 1, name }));
-    const out: string[] = [];
-    while (q.size > 0) out.push((q.pop() as { name: string }).name);
-    assert.deepEqual(out, ["a", "b", "c", "d", "e"]);
+    expect(drain(q).map(x => x.name)).toEqual(["a", "b", "c", "d", "e"]);
   });
 
   it("handles interleaved push and pop", () => {
     const q = numbers();
     q.push(3);
     q.push(1);
-    assert.equal(q.pop(), 1);
+    expect(q.pop()).toBe(1);
     q.push(0);
     q.push(2);
-    assert.equal(q.pop(), 0);
-    assert.equal(q.pop(), 2);
-    assert.equal(q.pop(), 3);
+    expect(drain(q)).toEqual([0, 2, 3]);
   });
 
-  it("matches Array.sort on random input", () => {
+  it("matches Array.sort on pseudo-random input", () => {
     const input = Array.from({ length: 200 }, (_, i) => (i * 7919) % 101);
     const q = numbers();
     input.forEach(n => q.push(n));
-    const out: number[] = [];
-    while (q.size > 0) out.push(q.pop() as number);
-    assert.deepEqual(out, [...input].sort((a, b) => a - b));
+    expect(drain(q)).toEqual([...input].sort((a, b) => a - b));
   });
 });

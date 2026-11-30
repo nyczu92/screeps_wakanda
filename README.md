@@ -19,3 +19,9 @@ Bot do Screeps: World w TypeScript (strict) + Rollup. Projekt do nauki programow
 **Problem:** logika roli w jednej funkcji z `if (creep.memory.working) ... else ...` szybko puchnie i nie da się jej przetestować bez gry.
 **Rozwiązanie:** generyczna maszyna stanów (`src/fsm/stateMachine.ts`). Każdy stan to `transition` (czysta decyzja o zmianie stanu) i `act` (rozkaz dla creepa); stan żyje w `creep.memory.state`. Role (`harvester`, `upgrader`, `builder`) to tylko dane opisujące stany.
 **Kompromis:** więcej plików i abstrakcji niż przy prostych if-ach, ale nowa rola to ~20 linii deklaratywnego opisu, a przejścia da się testować na atrapach creepów.
+
+## Poziom 2: kolejka spawnu i system zadań
+
+**Problem:** spawner z `if (liczba < cel)` nie ma pojęcia o ważności (harvester przed builderem) i wybiera tylko jedną rzecz na tick; creepy same szukają celów (`findClosestByPath`), więc kilku bierze to samo i dużo CPU idzie na wyszukiwanie.
+**Rozwiązanie:** ręcznie napisany kopiec binarny (`PriorityQueue`, stabilny, push/pop w O(log n)) napędza kolejkę spawnu i tablicę zadań (`refill`, `build`). Planner raz na 5 ticków zamienia stan pokoju na zadania, creep tylko je „claimuje"; dodawanie jest idempotentne (deterministyczne id), a zadanie zmarłego creepa wraca do kolejki.
+**Kompromis:** kolejka i tablica żyją w pamięci globala, nie w `Memory`: nie płacimy za JSON, ale po resecie globala tracimy stan (planner odbudowuje go z gry w kilka ticków). Spawner czeka na energię na szczycie kolejki zamiast pomijać żądanie, kosztem chwilowej bezczynności.

@@ -1,4 +1,5 @@
 import { StateMachine } from "fsm/stateMachine";
+import { board } from "tasks";
 import { harvestNearest, isEmpty, isFull, upgradeController } from "./common";
 
 type S = "harvest" | "build";
@@ -13,10 +14,17 @@ export const builder: StateMachine<S> = {
     build: {
       transition: creep => (isEmpty(creep) ? "harvest" : undefined),
       act: creep => {
-        const site = creep.pos.findClosestByPath(FIND_MY_CONSTRUCTION_SITES);
-        if (!site) {
+        const task = board.claim(creep.name, ["build"]);
+        if (!task) {
           upgradeController(creep); // nic do budowy: pomóż w upgrade
-        } else if (creep.build(site) === ERR_NOT_IN_RANGE) {
+          return;
+        }
+        const site = Game.getObjectById(task.targetId as Id<ConstructionSite>);
+        if (!site) {
+          board.complete(creep.name); // ukończone lub usunięte
+          return;
+        }
+        if (creep.build(site) === ERR_NOT_IN_RANGE) {
           creep.moveTo(site);
         }
       }

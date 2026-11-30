@@ -1,6 +1,7 @@
 import { ErrorMapper } from "utils/ErrorMapper";
 import { runCreep } from "roles";
-import { runSpawner } from "spawner";
+import { runSpawning } from "spawning";
+import { board, planTasks } from "tasks";
 
 declare global {
   interface Memory {
@@ -19,11 +20,13 @@ export const loop = ErrorMapper.wrapLoop(() => {
   // Automatically delete memory of missing creeps
   for (const name in Memory.creeps) {
     if (!(name in Game.creeps)) {
+      board.release(name); // zadanie zmarłego creepa wraca do kolejki
       delete Memory.creeps[name];
     }
   }
 
-  runSpawner();
+  planTasks();
+  runSpawning();
   for (const name in Game.creeps) {
     runCreep(Game.creeps[name]);
   }

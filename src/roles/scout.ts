@@ -1,4 +1,4 @@
-import { nextScoutTarget } from "expansion/graph";
+import { nextScoutTarget, SCOUT_DEPTH, SCOUT_MAX_AGE } from "expansion/graph";
 import { neighborsOf } from "expansion/map";
 import { StateMachine } from "fsm/stateMachine";
 
@@ -16,7 +16,16 @@ export const scout: StateMachine<S> = {
       act: creep => {
         const home = creep.memory.home ?? creep.room.name;
         if (!creep.memory.target || creep.room.name === creep.memory.target) {
-          creep.memory.target = nextScoutTarget(home, neighborsOf, Memory.intel ?? {}, Game.time);
+          // od aktualnego pokoju, nie od domu: najbliższy niezbadany, bez wracania przez dom po każdym
+          creep.memory.target = nextScoutTarget(
+            home,
+            neighborsOf,
+            Memory.intel ?? {},
+            Game.time,
+            SCOUT_DEPTH,
+            SCOUT_MAX_AGE,
+            creep.room.name
+          );
         }
         const target = creep.memory.target;
         if (!target) return; // wszystko zbadane: czekamy

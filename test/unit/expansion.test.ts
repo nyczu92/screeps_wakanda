@@ -54,6 +54,20 @@ describe("nextScoutTarget", () => {
     expect(nextScoutTarget("A", neighbors, fresh, 200)).toBeUndefined();
   });
 
+  it("visits the nearest unexplored room from where the scout stands, not from home", () => {
+    const tree: Record<string, string[]> = { A: ["B", "C"], B: ["A", "D"], C: ["A"], D: ["B"] };
+    const n = (r: string) => tree[r] ?? [];
+    const intel = { B: { t: 100 } };
+    expect(nextScoutTarget("A", n, intel, 200)).toBe("C"); // od domu: C jest bliżej
+    expect(nextScoutTarget("A", n, intel, 200, 2, 3000, "B")).toBe("D"); // ze środka B: D to jeden krok
+  });
+
+  it("never wanders outside the area around home", () => {
+    const line: Record<string, string[]> = { H: ["X"], X: ["H", "Y"], Y: ["X", "Z"], Z: ["Y"] };
+    const n = (r: string) => line[r] ?? [];
+    expect(nextScoutTarget("H", n, { X: { t: 100 }, Y: { t: 100 } }, 200, 2, 3000, "Y")).toBeUndefined(); // Z poza zasięgiem
+  });
+
   it("does not look further than maxDepth", () => {
     const fresh = { B: { t: 100 }, C: { t: 100 } };
     expect(nextScoutTarget("A", neighbors, fresh, 200, 1)).toBeUndefined(); // D (głębokość 2) poza zasięgiem

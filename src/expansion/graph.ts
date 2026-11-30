@@ -21,17 +21,28 @@ export function roomDepths(start: string, neighbors: Neighbors, maxDepth: number
   return depths;
 }
 
-/** Najbliższy pokój bez wiedzy albo ze starą wiedzą (starszą niż `maxAge` ticków); `undefined`, gdy wszystko znane. */
+export const SCOUT_DEPTH = 2; // jak daleko od domu zwiadowca sięga
+export const SCOUT_MAX_AGE = 3000; // po tylu tickach wiedza o pokoju jest "stara"
+
+/**
+ * Pokój bez wiedzy albo ze starą wiedzą (starszą niż `maxAge` ticków), do którego jest NAJBLIŻEJ z miejsca `from`;
+ * `undefined`, gdy wszystko w zasięgu domu jest znane. Zasięg wyznacza dom (`maxDepth`), ale kolejność odwiedzin
+ * liczymy od aktualnego położenia zwiadowcy: bez tego wracałby przez dom po każdym pokoju (najbliższy sąsiad zamiast
+ * listy od domu).
+ */
 export function nextScoutTarget(
   home: string,
   neighbors: Neighbors,
   intel: Record<string, { t: number } | undefined>,
   now: number,
-  maxDepth = 2,
-  maxAge = 3000
+  maxDepth = SCOUT_DEPTH,
+  maxAge = SCOUT_MAX_AGE,
+  from = home
 ): string | undefined {
-  for (const [room, depth] of roomDepths(home, neighbors, maxDepth)) {
-    if (depth === 0) continue;
+  const scope = roomDepths(home, neighbors, maxDepth);
+  // 2 × maxDepth wystarcza, by z dowolnego pokoju w zasięgu dojrzeć każdy inny
+  for (const [room] of roomDepths(from, neighbors, maxDepth * 2)) {
+    if (room === home || !scope.has(room)) continue;
     const known = intel[room];
     if (!known || now - known.t > maxAge) return room;
   }

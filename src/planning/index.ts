@@ -87,7 +87,9 @@ export function planBase(): void {
     });
 
     for (const { x, y, type } of placements.slice(0, budget)) {
-      room.createConstructionSite(x, y, type as BuildableStructureConstant);
+      const result = room.createConstructionSite(x, y, type as BuildableStructureConstant);
+      // błąd zdarza się rzadko (co 50 ticków), więc log nie zaśmieca konsoli, a pozwala zrozumieć, czemu nic nie powstaje
+      if (result !== OK) console.log(`[planBase] ${room.name}: ${type} at ${x},${y} failed with code ${result}`);
     }
   }
 }

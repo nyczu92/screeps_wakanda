@@ -50,6 +50,15 @@ describe("planBase (mocked room)", () => {
     expect(room.createConstructionSite).toHaveBeenCalledTimes(1);
   });
 
+  it("logs a site that the game refused to create", () => {
+    const log = jest.spyOn(console, "log").mockImplementation(() => undefined);
+    const room = makeRoom({ name: "W7N7", level: 2 });
+    room.createConstructionSite.mockReturnValue(-7);
+    run(room);
+    expect(log).toHaveBeenCalledWith(expect.stringContaining("failed with code -7"));
+    log.mockRestore();
+  });
+
   it("does nothing at controller level 1", () => {
     const room = makeRoom({ name: "W3N3", level: 1 });
     run(room);

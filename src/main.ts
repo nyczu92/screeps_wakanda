@@ -1,5 +1,10 @@
 import { memoryHack } from "cache/memoryHack";
 import { measure, report, resetProfile } from "cpu/profiler";
+import { bus } from "eventing/eventBus";
+import { registerDefense } from "eventing/defense";
+import { registerLogger } from "eventing/logger";
+import { RoomMonitor } from "eventing/roomMonitor";
+import { snapshotRooms } from "eventing/snapshot";
 import { ErrorMapper } from "utils/ErrorMapper";
 import { runCreep } from "roles";
 import { runSpawning } from "spawning";
@@ -21,6 +26,11 @@ declare const global: {
 global.profile = report;
 global.profileReset = resetProfile;
 
+// Subskrybenci podpinani raz na reset globala; producenci (monitor, sprzątanie pamięci) nie wiedzą, kto słucha.
+registerDefense(bus);
+registerLogger(bus);
+const monitor = new RoomMonitor(bus);
+
 // When compiling TS to JS and bundling with rollup, the line numbers and file names in error messages change
 // This utility uses source maps to get the line numbers and file names of the original, TS source code
 export const loop = ErrorMapper.wrapLoop(() => {
@@ -29,11 +39,14 @@ export const loop = ErrorMapper.wrapLoop(() => {
   // Automatically delete memory of missing creeps
   for (const name in Memory.creeps) {
     if (!(name in Game.creeps)) {
+      const dead = Memory.creeps[name];
       board.release(name); // zadanie zmarłego creepa wraca do kolejki
+      bus.emit("creepDied", { name, role: dead.role, room: dead.home });
       delete Memory.creeps[name];
     }
   }
 
+  measure("observe", () => monitor.update(snapshotRooms()));
   measure("planBase", planBase);
   measure("planTasks", planTasks);
   measure("spawning", runSpawning);

@@ -1,33 +1,66 @@
-import { bodyCost, buildBody } from "./body";
-import { planSpawns } from "./planner";
+import { defendersWanted } from "eventing/defense";
+import { bodyCost, buildBody, buildDefenderBody } from "./body";
+import { emptyCounts, planSpawns } from "./planner";
 import { SpawnQueue } from "./spawnQueue";
 
-const spawnQueue = new SpawnQueue();
+// Osobna kolejka na pokój: prośby jednego pokoju nie blokują spawnu w drugim.
+const queues = new Map<string, SpawnQueue>();
 
-function countAlive(): Record<RoleName, number> {
-  const alive: Record<RoleName, number> = { harvester: 0, upgrader: 0, builder: 0 };
-  for (const name in Game.creeps) {
-    const role = Game.creeps[name].memory.role;
-    if (role in alive) alive[role]++;
+function queueFor(room: string): SpawnQueue {
+  let queue = queues.get(room);
+  if (!queue) {
+    queue = new SpawnQueue();
+    queues.set(room, queue);
   }
-  return alive;
+  return queue;
+}
+
+function countAliveByRoom(): Map<string, Record<RoleName, number>> {
+  const result = new Map<string, Record<RoleName, number>>();
+  for (const name in Game.creeps) {
+    const creep = Game.creeps[name];
+    const room = creep.memory.home ?? creep.room?.name;
+    const role = creep.memory.role;
+    if (!room || !role) continue;
+    const counts = result.get(room) ?? emptyCounts();
+    if (role in counts) counts[role]++;
+    result.set(room, counts);
+  }
+  return result;
+}
+
+function spawnsByRoom(): Map<string, StructureSpawn[]> {
+  const result = new Map<string, StructureSpawn[]>();
+  for (const spawn of Object.values(Game.spawns)) {
+    const list = result.get(spawn.room.name) ?? [];
+    list.push(spawn);
+    result.set(spawn.room.name, list);
+  }
+  return result;
 }
 
 export function runSpawning(): void {
-  const alive = countAlive();
-  planSpawns(spawnQueue, alive);
+  const aliveByRoom = countAliveByRoom();
 
-  const spawn = Object.values(Game.spawns).find(s => !s.spawning);
-  const request = spawnQueue.peek();
-  if (!spawn || !request) return;
+  spawnsByRoom().forEach((spawns, roomName) => {
+    const queue = queueFor(roomName);
+    const alive = aliveByRoom.get(roomName) ?? emptyCounts();
+    planSpawns(queue, alive, { defender: defendersWanted(roomName) });
 
-  // Bez harvesterów budujemy z tego, co jest teraz (awaria); normalnie czekamy na pełne extensiony.
-  const room = spawn.room;
-  const budget = alive.harvester === 0 ? room.energyAvailable : room.energyCapacityAvailable;
-  const body = buildBody(budget);
-  // Czekamy zamiast pomijać żądanie: inaczej tańsze role głodziłyby ważniejsze.
-  if (body.length === 0 || bodyCost(body) > room.energyAvailable) return;
+    const spawn = spawns.find(s => !s.spawning);
+    const request = queue.peek();
+    if (!spawn || !request) return;
 
-  const result = spawn.spawnCreep(body, `${request.role}-${Game.time}`, { memory: { role: request.role } });
-  if (result === OK) spawnQueue.dequeue();
+    // Bez harvesterów budujemy z tego, co jest teraz (awaria); normalnie czekamy na pełne extensiony.
+    const room = spawn.room;
+    const budget = alive.harvester === 0 ? room.energyAvailable : room.energyCapacityAvailable;
+    const body = request.role === "defender" ? buildDefenderBody(budget) : buildBody(budget);
+    // Czekamy zamiast pomijać żądanie: inaczej tańsze role głodziłyby ważniejsze.
+    if (body.length === 0 || bodyCost(body) > room.energyAvailable) return;
+
+    const result = spawn.spawnCreep(body, `${request.role}-${roomName}-${Game.time}`, {
+      memory: { role: request.role, home: roomName }
+    });
+    if (result === OK) queue.dequeue();
+  });
 }

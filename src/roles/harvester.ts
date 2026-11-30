@@ -14,7 +14,7 @@ export const harvester: StateMachine<S> = {
     deliver: {
       transition: creep => (isEmpty(creep) ? "harvest" : undefined),
       act: creep => {
-        const task = board.claim(creep.name, ["refill"]);
+        const task = board.claim(creep.name, ["refill"], creep.room.name);
         if (!task) {
           upgradeController(creep); // baza pełna: nie stój bezczynnie
           return;

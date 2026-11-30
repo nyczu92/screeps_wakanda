@@ -14,7 +14,7 @@ export const builder: StateMachine<S> = {
     build: {
       transition: creep => (isEmpty(creep) ? "harvest" : undefined),
       act: creep => {
-        const task = board.claim(creep.name, ["build"]);
+        const task = board.claim(creep.name, ["build"], creep.room.name);
         if (!task) {
           upgradeController(creep); // nic do budowy: pomóż w upgrade
           return;

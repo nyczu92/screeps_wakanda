@@ -3,11 +3,11 @@ import { harvester } from "../../src/roles/harvester";
 import { board, planTasks } from "../../src/tasks";
 import { fakeCreep, mockGame } from "../helpers";
 
-const refill = (id: string) => ({ id: `refill:${id}`, kind: "refill" as const, targetId: id, priority: 0 });
+const refill = (id: string) => ({ id: `refill:${id}`, kind: "refill" as const, room: "W1N1", targetId: id, priority: 0 });
 
 // board to singleton modułu: po każdym teście opróżniamy go, żeby testy nie przeciekały na siebie
 function drainBoard() {
-  while (board.claim("cleanup", ["refill", "build"])) board.complete("cleanup");
+  while (board.claim("cleanup", ["refill", "build"], "W1N1")) board.complete("cleanup");
 }
 
 describe("harvester roles (mocked Game)", () => {
@@ -78,6 +78,7 @@ describe("planTasks (mocked rooms)", () => {
 
   function ownedRoom() {
     return {
+      name: "W1N1",
       controller: { my: true },
       find: jest.fn((type: number) =>
         type === FIND_MY_STRUCTURES ? [{ id: "s1", structureType: "spawn" }] : [{ id: "cs1" }]
@@ -91,8 +92,8 @@ describe("planTasks (mocked rooms)", () => {
 
     planTasks();
 
-    expect(board.claim("x", ["refill"])?.id).toBe("refill:s1");
-    expect(board.claim("y", ["build"])?.id).toBe("build:cs1");
+    expect(board.claim("x", ["refill"], "W1N1")?.id).toBe("refill:s1");
+    expect(board.claim("y", ["build"], "W1N1")?.id).toBe("build:cs1");
   });
 
   it("skips planning on ticks that are not a multiple of the interval", () => {

@@ -6,40 +6,44 @@ export interface Task {
   /** Unikalny i deterministyczny (np. "refill:<id>"), dzięki temu to samo zadanie nie dubluje się w kolejce. */
   id: string;
   kind: TaskKind;
+  /** Pokój, do którego należy zadanie: creep z pokoju A nie przejmie zadań pokoju B. */
+  room: string;
   targetId: string;
   /** Mniejsza liczba = ważniejsze. */
   priority: number;
 }
 
-/** Tablica zadań: osobny kopiec na rodzaj zadania, creep zgłasza się po najlepsze zadanie swoich rodzajów. */
+const key = (room: string, kind: TaskKind) => `${room}|${kind}`;
+
+/** Tablica zadań: osobny kopiec na parę (pokój, rodzaj), creep zgłasza się po najlepsze zadanie ze swojego pokoju. */
 export class TaskBoard {
-  private readonly queues = new Map<TaskKind, PriorityQueue<Task>>();
+  private readonly queues = new Map<string, PriorityQueue<Task>>();
   private readonly known = new Set<string>(); // zadania w kolejce lub przypisane
   private readonly assigned = new Map<string, Task>(); // nazwa creepa -> zadanie
 
   add(task: Task): boolean {
     if (this.known.has(task.id)) return false;
     this.known.add(task.id);
-    this.queueFor(task.kind).push(task);
+    this.queueFor(task.room, task.kind).push(task);
     return true;
   }
 
-  /** Zwraca bieżące zadanie creepa (jeśli pasuje do rodzajów) albo przydziela najlepsze wolne. */
-  claim(creepName: string, kinds: TaskKind[]): Task | undefined {
+  /** Zwraca bieżące zadanie creepa (jeśli pasuje do pokoju i rodzajów) albo przydziela najlepsze wolne. */
+  claim(creepName: string, kinds: TaskKind[], room: string): Task | undefined {
     const current = this.assigned.get(creepName);
     if (current) {
-      if (kinds.includes(current.kind)) return current;
+      if (current.room === room && kinds.includes(current.kind)) return current;
       this.release(creepName);
     }
 
     let best: Task | undefined;
     for (const kind of kinds) {
-      const head = this.queues.get(kind)?.peek();
+      const head = this.queues.get(key(room, kind))?.peek();
       if (head && (!best || head.priority < best.priority)) best = head;
     }
     if (!best) return undefined;
 
-    this.queueFor(best.kind).pop();
+    this.queueFor(best.room, best.kind).pop();
     this.assigned.set(creepName, best);
     return best;
   }
@@ -57,14 +61,15 @@ export class TaskBoard {
     const task = this.assigned.get(creepName);
     if (!task) return;
     this.assigned.delete(creepName);
-    this.queueFor(task.kind).push(task);
+    this.queueFor(task.room, task.kind).push(task);
   }
 
-  private queueFor(kind: TaskKind): PriorityQueue<Task> {
-    let q = this.queues.get(kind);
+  private queueFor(room: string, kind: TaskKind): PriorityQueue<Task> {
+    const k = key(room, kind);
+    let q = this.queues.get(k);
     if (!q) {
       q = new PriorityQueue<Task>((a, b) => a.priority - b.priority);
-      this.queues.set(kind, q);
+      this.queues.set(k, q);
     }
     return q;
   }

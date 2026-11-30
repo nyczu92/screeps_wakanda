@@ -20,13 +20,14 @@ export function planTasks(): void {
       board.add({
         id: `refill:${s.id}`,
         kind: "refill",
+        room: room.name,
         targetId: s.id,
         priority: s.structureType === STRUCTURE_SPAWN ? 0 : 1
       });
     }
 
     for (const site of room.find(FIND_MY_CONSTRUCTION_SITES)) {
-      board.add({ id: `build:${site.id}`, kind: "build", targetId: site.id, priority: 2 });
+      board.add({ id: `build:${site.id}`, kind: "build", room: room.name, targetId: site.id, priority: 2 });
     }
   }
 }

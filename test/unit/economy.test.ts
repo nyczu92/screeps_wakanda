@@ -59,6 +59,23 @@ describe("economyDemand", () => {
     expect(demand).toEqual({ miner: 2, hauler: 2, harvester: 0 });
   });
 
+  it("wants a second builder when many construction sites are waiting", () => {
+    const sites = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `site${i}` }));
+    const crowded = fakeRoom("E-sites3", { [FIND_MY_CONSTRUCTION_SITES]: sites(3) });
+    const calm = fakeRoom("E-sites2", { [FIND_MY_CONSTRUCTION_SITES]: sites(2) });
+    expect(economyDemand(crowded, emptyCounts())).toEqual({ builder: 2 });
+    expect(economyDemand(calm, emptyCounts())).toEqual({});
+  });
+
+  it("combines the builder demand with miners and haulers", () => {
+    const r = fakeRoom("E-both", {
+      [FIND_SOURCES]: sources,
+      [FIND_STRUCTURES]: [container(11, 10)],
+      [FIND_MY_CONSTRUCTION_SITES]: [{}, {}, {}, {}, {}]
+    });
+    expect(economyDemand(r, emptyCounts())).toEqual({ miner: 1, hauler: 1, builder: 2 });
+  });
+
   it("keeps the harvester fallback while the hauler is missing", () => {
     const alive = { ...emptyCounts(), miner: 1, hauler: 0 };
     expect(economyDemand(room("E-fallback", [container(11, 10)]), alive).harvester).toBeUndefined();

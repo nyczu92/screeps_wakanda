@@ -1,19 +1,30 @@
+import { constructionSitesIn } from "cache/structures";
 import { coveredSources } from "./containers";
+
+/** Przy tylu placach budowy naraz (lub więcej) potrzebny jest drugi builder. */
+export const EXTRA_BUILDER_SITES = 3;
+export const MAX_BUILDERS = 2;
 
 /**
  * Dynamiczne cele zatrudnienia wynikające z infrastruktury pokoju.
- * Przy każdym źródle z kontenerem: 1 górnik + 1 nosiciel. Gdy komplet działa, harvesterów nie trzeba;
- * jeśli ktoś padnie, cel wraca do domyślnego i harvestery pełnią rolę awaryjną.
+ *  - Przy każdym źródle z kontenerem: 1 górnik + 1 nosiciel. Gdy komplet działa, harvesterów nie trzeba;
+ *    jeśli ktoś padnie, cel wraca do domyślnego i harvestery pełnią rolę awaryjną.
+ *  - Dużo placów budowy: drugi builder, żeby kontenery i extensiony nie czekały tysiąc ticków.
  */
 export function economyDemand(
   room: Room | undefined,
   alive: Record<RoleName, number>
 ): Partial<Record<RoleName, number>> {
   if (!room) return {};
-  const covered = coveredSources(room).length;
-  if (covered === 0) return {};
+  const demand: Partial<Record<RoleName, number>> = {};
 
-  const demand: Partial<Record<RoleName, number>> = { miner: covered, hauler: covered };
-  if (alive.miner >= covered && alive.hauler >= covered) demand.harvester = 0;
+  const covered = coveredSources(room).length;
+  if (covered > 0) {
+    demand.miner = covered;
+    demand.hauler = covered;
+    if (alive.miner >= covered && alive.hauler >= covered) demand.harvester = 0;
+  }
+
+  if (constructionSitesIn(room).length >= EXTRA_BUILDER_SITES) demand.builder = MAX_BUILDERS;
   return demand;
 }
